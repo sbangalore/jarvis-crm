@@ -46,6 +46,18 @@ export type JarvisChangeProposal = {
 	expires_at: string;
 };
 
+export type JarvisCrmActionStatus = {
+	action_id: string;
+	operation: string;
+	status: string;
+	created_at: string;
+	expires_at: string;
+	operation_id: string | null;
+	operation_status: string | null;
+	receipt_id: string | null;
+	error_code: string | null;
+};
+
 function configuration(): {
 	url: URL;
 	token: string;
@@ -163,6 +175,57 @@ export async function getJarvisPerson(personId: string): Promise<JarvisPerson> {
 			`Jarvis person projection unavailable (${response.status})`,
 		);
 	return parsePerson(await response.json());
+}
+
+export async function listJarvisCrmActions(
+	limit = 20,
+): Promise<JarvisCrmActionStatus[]> {
+	if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
+		throw new Error("Jarvis CRM action limit is invalid");
+	}
+	const config = configuration();
+	if (!config) return [];
+	const endpoint = new URL("/v1/crm/actions", config.url);
+	endpoint.searchParams.set("limit", String(limit));
+	const response = await fetch(endpoint, {
+		cache: "no-store",
+		headers: {
+			Authorization: `Bearer ${config.token}`,
+			"X-Jarvis-Principal": config.principal,
+		},
+		signal: AbortSignal.timeout(10_000),
+	});
+	if (!response.ok)
+		throw new Error(
+			`Jarvis CRM action status unavailable (${response.status})`,
+		);
+	const payload: unknown = await response.json();
+	if (!Array.isArray(payload) || payload.length > limit) {
+		throw new Error("Invalid Jarvis CRM action status response");
+	}
+	return payload.map((row) => {
+		if (
+			!isRecord(row) ||
+			typeof row.action_id !== "string" ||
+			typeof row.operation !== "string" ||
+			typeof row.status !== "string" ||
+			typeof row.created_at !== "string" ||
+			typeof row.expires_at !== "string"
+		) {
+			throw new Error("Invalid Jarvis CRM action status row");
+		}
+		for (const key of [
+			"operation_id",
+			"operation_status",
+			"receipt_id",
+			"error_code",
+		]) {
+			if (row[key] !== null && typeof row[key] !== "string") {
+				throw new Error("Invalid Jarvis CRM action status row");
+			}
+		}
+		return row as JarvisCrmActionStatus;
+	});
 }
 
 export async function proposeJarvisProfileChange(
