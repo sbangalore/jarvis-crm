@@ -3,10 +3,10 @@
 [Better Auth](https://better-auth.com) configuration for the monorepo, backed by
 `@crm/db`.
 
-Enabled: Google sign-in, account linking, cookie-cached sessions, and
-database-backed rate limiting. This is an internal, single-tenant app — there
-are no organizations, and email + password is switched off so the only way in
-is a Google account.
+Enabled: optional Google or Slack sign-in, account linking, cookie-cached
+sessions, and database-backed rate limiting. This is an internal, single-tenant
+app: there are no organizations, email/password is switched off, and the
+email allow-list still gates either provider.
 
 ## Topology
 
@@ -46,6 +46,7 @@ export const POST = auth.handler;
 import { signIn, signOut, useSession } from "@crm/auth/client";
 
 await signIn.social({ provider: "google", callbackURL: "/" });
+await signIn.social({ provider: "slack", callbackURL: "/" });
 ```
 
 `NEXT_PUBLIC_API_URL` decides which origin the client talks to. It must point at

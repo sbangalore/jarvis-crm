@@ -8,16 +8,16 @@ const optional = (key: string): string | undefined => {
 	return value && value.length > 0 ? value : undefined;
 };
 
-const googleCredentials = ():
-	| { clientId: string; clientSecret: string }
-	| undefined => {
-	const clientId = optional("GOOGLE_CLIENT_ID");
-	const clientSecret = optional("GOOGLE_CLIENT_SECRET");
+const providerCredentials = (
+	provider: "GOOGLE" | "SLACK",
+): { clientId: string; clientSecret: string } | undefined => {
+	const clientId = optional(`${provider}_CLIENT_ID`);
+	const clientSecret = optional(`${provider}_CLIENT_SECRET`);
 
 	if (!clientId || !clientSecret) {
 		if (clientId || clientSecret) {
 			throw new Error(
-				"GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must be set together.",
+				`${provider}_CLIENT_ID and ${provider}_CLIENT_SECRET must be set together.`,
 			);
 		}
 		return undefined;
@@ -38,7 +38,9 @@ const appUrl = appUrls[0] ?? DEFAULT_APP_URL;
 
 export const env = {
 	appUrl: apiUrl,
-	google: googleCredentials(),
+	google: providerCredentials("GOOGLE"),
+	slack: providerCredentials("SLACK"),
+	slackTeam: optional("SLACK_TEAM_ID"),
 	cookieDomain: optional("AUTH_COOKIE_DOMAIN"),
 	trustedOrigins: [...new Set([...appUrls, apiUrl])],
 	isProduction: process.env.NODE_ENV === "production",

@@ -1,4 +1,10 @@
-export { type Auth, auth, type Session, type SessionUser } from "./auth";
+export {
+	type Auth,
+	auth,
+	configuredSignInProviders,
+	type Session,
+	type SessionUser,
+} from "./auth";
 export {
 	CALENDAR_SCOPE,
 	GMAIL_SCOPE,
