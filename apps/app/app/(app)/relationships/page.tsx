@@ -33,6 +33,24 @@ const columns: SimpleTableColumn[] = [
 	{ header: "" },
 ];
 
+const interactionColumns: SimpleTableColumn[] = [
+	{ header: "Person" },
+	{ header: "Channel" },
+	{ header: "Thread" },
+	{ header: "Direction" },
+	{ header: "Summary" },
+	{ header: "Occurred" },
+];
+
+const workColumns: SimpleTableColumn[] = [
+	{ header: "Person" },
+	{ header: "Type" },
+	{ header: "Work" },
+	{ header: "Status" },
+	{ header: "Due" },
+	{ header: "Sources", align: "right" },
+];
+
 export default async function RelationshipsPage() {
 	await requireSession();
 	const configured = jarvisCrmConfigured();
@@ -48,6 +66,18 @@ export default async function RelationshipsPage() {
 		: [[], []];
 	const peopleById = new Map(
 		people.map((person) => [person.person_id, person]),
+	);
+	const interactions = people
+		.flatMap((person) =>
+			person.interactions.map((interaction) => ({ person, interaction })),
+		)
+		.sort(
+			(left, right) =>
+				Date.parse(right.interaction.occurred_at) -
+				Date.parse(left.interaction.occurred_at),
+		);
+	const work = people.flatMap((person) =>
+		person.work.map((item) => ({ person, item })),
 	);
 
 	return (
@@ -110,6 +140,58 @@ export default async function RelationshipsPage() {
 						))}
 					</SimpleTable>
 				)}
+				{interactions.length > 0 ? (
+					<section>
+						<h2>Cross-channel conversations</h2>
+						<p>
+							Threads remain separated by provider and account even when they
+							resolve to the same person.
+						</p>
+						<SimpleTable columns={interactionColumns}>
+							{interactions.map(({ person, interaction }) => (
+								<SimpleTableRow key={interaction.event_id}>
+									<TableCell>{person.display_name}</TableCell>
+									<TableCell>
+										{interaction.provider} / {interaction.account_id}
+									</TableCell>
+									<TableCell>
+										{interaction.provider_thread_id ||
+											interaction.provider_event_id}
+									</TableCell>
+									<TableCell>{interaction.direction}</TableCell>
+									<TableCell>{interaction.summary}</TableCell>
+									<TableCell>
+										{new Date(interaction.occurred_at).toLocaleString()}
+									</TableCell>
+								</SimpleTableRow>
+							))}
+						</SimpleTable>
+					</section>
+				) : null}
+				{work.length > 0 ? (
+					<section>
+						<h2>Commitments and tasks</h2>
+						<p>Every item retains its originating message or email evidence.</p>
+						<SimpleTable columns={workColumns}>
+							{work.map(({ person, item }) => (
+								<SimpleTableRow key={`${item.item_type}:${item.item_id}`}>
+									<TableCell>{person.display_name}</TableCell>
+									<TableCell>{item.item_type}</TableCell>
+									<TableCell>{item.description}</TableCell>
+									<TableCell>
+										{item.status} / {item.review_state}
+									</TableCell>
+									<TableCell>
+										{item.due_at
+											? new Date(item.due_at).toLocaleString()
+											: "Unscheduled"}
+									</TableCell>
+									<TableCell>{item.source_uris.length}</TableCell>
+								</SimpleTableRow>
+							))}
+						</SimpleTable>
+					</section>
+				) : null}
 				{actions.length > 0 ? (
 					<section className="mt-8">
 						<h2 className="mb-3 text-lg font-medium">

@@ -9,6 +9,31 @@ export type JarvisIdentity = {
 	verified_at: string | null;
 };
 
+export type JarvisInteraction = {
+	event_id: string;
+	provider: string;
+	account_id: string;
+	event_type: string;
+	summary: string;
+	source_uri: string;
+	occurred_at: string;
+	requires_response: boolean;
+	provider_event_id: string;
+	provider_thread_id: string;
+	direction: string;
+};
+
+export type JarvisWork = {
+	item_id: string;
+	item_type: string;
+	description: string;
+	due_at: string | null;
+	status: string;
+	review_state: string;
+	source_event_ids: string[];
+	source_uris: string[];
+};
+
 export type JarvisPerson = {
 	person_id: string;
 	display_name: string;
@@ -16,8 +41,8 @@ export type JarvisPerson = {
 	timezone: string | null;
 	sensitivity: string;
 	identities: JarvisIdentity[];
-	interactions: unknown[];
-	work: unknown[];
+	interactions: JarvisInteraction[];
+	work: JarvisWork[];
 	preferences: unknown[];
 	personality: Record<string, unknown>;
 	disclosure_policy: Record<string, unknown>;
@@ -122,7 +147,52 @@ function parsePerson(value: unknown): JarvisPerson {
 		}
 		return identity as JarvisIdentity;
 	});
-	return { ...value, identities } as JarvisPerson;
+	const interactions = value.interactions.map((interaction) => {
+		if (!isRecord(interaction))
+			throw new Error("Invalid Jarvis interaction projection");
+		for (const key of [
+			"event_id",
+			"provider",
+			"account_id",
+			"event_type",
+			"summary",
+			"source_uri",
+			"occurred_at",
+			"provider_event_id",
+			"provider_thread_id",
+			"direction",
+		]) {
+			if (typeof interaction[key] !== "string")
+				throw new Error("Invalid Jarvis interaction projection");
+		}
+		if (typeof interaction.requires_response !== "boolean")
+			throw new Error("Invalid Jarvis interaction projection");
+		return interaction as JarvisInteraction;
+	});
+	const work = value.work.map((item) => {
+		if (!isRecord(item)) throw new Error("Invalid Jarvis work projection");
+		for (const key of [
+			"item_id",
+			"item_type",
+			"description",
+			"status",
+			"review_state",
+		]) {
+			if (typeof item[key] !== "string")
+				throw new Error("Invalid Jarvis work projection");
+		}
+		if (
+			(item.due_at !== null && typeof item.due_at !== "string") ||
+			!Array.isArray(item.source_event_ids) ||
+			!item.source_event_ids.every((row) => typeof row === "string") ||
+			!Array.isArray(item.source_uris) ||
+			!item.source_uris.every((row) => typeof row === "string")
+		) {
+			throw new Error("Invalid Jarvis work projection");
+		}
+		return item as JarvisWork;
+	});
+	return { ...value, identities, interactions, work } as JarvisPerson;
 }
 
 export function jarvisCrmConfigured(): boolean {
