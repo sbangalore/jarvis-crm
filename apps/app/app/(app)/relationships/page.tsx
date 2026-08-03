@@ -15,6 +15,7 @@ import {
 } from "@/components/page-shell";
 import { jarvisCrmConfigured, listJarvisPeople } from "@/lib/jarvis-crm";
 import { requireSession } from "@/lib/session";
+import { ProfileEditor } from "./profile-editor";
 
 export const metadata: Metadata = { title: "Relationships" };
 
@@ -24,6 +25,7 @@ const columns: SimpleTableColumn[] = [
 	{ header: "Channels" },
 	{ header: "Timezone" },
 	{ header: "Open work", align: "right" },
+	{ header: "" },
 ];
 
 export default async function RelationshipsPage() {
@@ -69,6 +71,29 @@ export default async function RelationshipsPage() {
 								<TableCell>{person.timezone ?? "Unknown"}</TableCell>
 								<TableCell className="text-right tabular-nums">
 									{person.work.length}
+								</TableCell>
+								<TableCell>
+									<ProfileEditor
+										profile={{
+											personId: person.person_id,
+											displayName: person.display_name,
+											relationshipCircle: person.relationship_circle,
+											timezone: person.timezone ?? "",
+											sensitivity: person.sensitivity,
+											personality: JSON.stringify(person.personality, null, 2),
+											disclosurePolicy: JSON.stringify(
+												person.disclosure_policy,
+												null,
+												2,
+											),
+											channelPolicy: JSON.stringify(
+												person.channel_policy,
+												null,
+												2,
+											),
+											expectedRevision: person.profile_revision,
+										}}
+									/>
 								</TableCell>
 							</SimpleTableRow>
 						))}
