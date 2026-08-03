@@ -44,7 +44,10 @@ describe("Jarvis CRM projection client", () => {
 
 	test("uses only the dedicated server-side projection identity", async () => {
 		configure();
-		globalThis.fetch = (async (input, init) => {
+		globalThis.fetch = (async (
+			input: RequestInfo | URL,
+			init?: RequestInit,
+		) => {
 			expect(String(input)).toBe(
 				"https://jarvis.internal/v1/crm/people?limit=500",
 			);
@@ -55,7 +58,7 @@ describe("Jarvis CRM projection client", () => {
 				"11111111-1111-1111-1111-111111111111",
 			);
 			return Response.json([person]);
-		}) as typeof fetch;
+		}) as unknown as typeof fetch;
 		expect((await listJarvisPeople())[0]?.display_name).toBe("Alex Example");
 	});
 
@@ -71,7 +74,10 @@ describe("Jarvis CRM projection client", () => {
 	test("creates an exact revision-bound profile proposal", async () => {
 		configure();
 		let request: Request | undefined;
-		globalThis.fetch = (async (input, init) => {
+		globalThis.fetch = (async (
+			input: RequestInfo | URL,
+			init?: RequestInit,
+		) => {
 			request = new Request(input, init);
 			return Response.json({
 				action_id: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
@@ -79,7 +85,7 @@ describe("Jarvis CRM projection client", () => {
 				status: "proposed",
 				expires_at: "2026-08-03T12:00:00Z",
 			});
-		}) as typeof fetch;
+		}) as unknown as typeof fetch;
 
 		await proposeJarvisProfileChange(
 			person,
@@ -106,7 +112,7 @@ describe("Jarvis CRM projection client", () => {
 		globalThis.fetch = (async () => {
 			calls += 1;
 			return new Response(null, { status: 409 });
-		}) as typeof fetch;
+		}) as unknown as typeof fetch;
 		await expect(
 			proposeJarvisProfileChange(person, {}, "reason"),
 		).rejects.toThrow("At least one");

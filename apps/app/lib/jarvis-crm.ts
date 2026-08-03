@@ -141,6 +141,30 @@ export async function listJarvisPeople(limit = 500): Promise<JarvisPerson[]> {
 	return payload.map(parsePerson);
 }
 
+export async function getJarvisPerson(personId: string): Promise<JarvisPerson> {
+	if (!/^[0-9a-f-]{36}$/i.test(personId))
+		throw new Error("Invalid Jarvis person ID");
+	const config = configuration();
+	if (!config) throw new Error("Jarvis CRM projection is not configured");
+	const endpoint = new URL(
+		`/v1/crm/people/${encodeURIComponent(personId)}`,
+		config.url,
+	);
+	const response = await fetch(endpoint, {
+		cache: "no-store",
+		headers: {
+			Authorization: `Bearer ${config.token}`,
+			"X-Jarvis-Principal": config.principal,
+		},
+		signal: AbortSignal.timeout(10_000),
+	});
+	if (!response.ok)
+		throw new Error(
+			`Jarvis person projection unavailable (${response.status})`,
+		);
+	return parsePerson(await response.json());
+}
+
 export async function proposeJarvisProfileChange(
 	person: JarvisPerson,
 	changes: JarvisProfileChanges,
