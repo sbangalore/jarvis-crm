@@ -66,6 +66,23 @@ const person = {
 			timezone: "America/New_York",
 			shared_address_vault_ref: "vault://identity/shared-home",
 			source_ref_hash: `sha256:${"b".repeat(64)}`,
+			preferences: [
+				{
+					preference_id: "55555555-5555-5555-5555-555555555555",
+					key: "Dinner time",
+					value: "6:30 PM",
+					source_ref_hash: `sha256:${"d".repeat(64)}`,
+				},
+			],
+			important_dates: [
+				{
+					important_date_id: "66666666-6666-6666-6666-666666666666",
+					label: "Anniversary",
+					date_value: "2020-09-12",
+					recurrence: "annual" as const,
+					source_ref_hash: `sha256:${"e".repeat(64)}`,
+				},
+			],
 		},
 	],
 	organizations: [
@@ -75,6 +92,14 @@ const person = {
 			relationship_type: "community",
 			role: "chair",
 			source_ref_hash: `sha256:${"c".repeat(64)}`,
+			projects: [
+				{
+					organization_project_id: "77777777-7777-7777-7777-777777777777",
+					project_ref: "jarvis://project/community-garden",
+					label: "Community garden",
+					source_ref_hash: `sha256:${"f".repeat(64)}`,
+				},
+			],
 		},
 	],
 	personality: {},
@@ -108,9 +133,11 @@ describe("Jarvis CRM projection client", () => {
 		}) as unknown as typeof fetch;
 		expect((await listJarvisPeople())[0]?.display_name).toBe("Alex Example");
 		expect((await listJarvisPeople())[0]?.households[0]?.role).toBe("parent");
+		expect((await listJarvisPeople())[0]?.households[0]?.important_dates[0]?.recurrence).toBe("annual");
 		expect((await listJarvisPeople())[0]?.organizations[0]?.name).toBe(
 			"Example Foundation",
 		);
+		expect((await listJarvisPeople())[0]?.organizations[0]?.projects[0]?.label).toBe("Community garden");
 	});
 
 	test("rejects an unversioned projection instead of guessing", async () => {
