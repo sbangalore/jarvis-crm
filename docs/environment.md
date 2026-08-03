@@ -111,6 +111,10 @@ Live in `packages/auth/src/workspace.ts`.
   `/api` proxy. Use it for a single-host deployment where public `API_URL`
   resolves to the web app; point it at the loopback API listener to avoid a
   proxy loop. It is never published to the browser.
+- **`API_HOST`** controls the API listener address. It defaults to `0.0.0.0` for
+  local container compatibility; private single-host deployments should set
+  `API_HOST=127.0.0.1` and expose the web app only through their authenticated
+  reverse proxy or tunnel.
 - **`APP_URL`** is where the browser is, and it is also the trusted-origin
   allow-list: the set of origins allowed to call the API with credentials, and
   the list Better Auth validates post-sign-in `callbackURL`s against.

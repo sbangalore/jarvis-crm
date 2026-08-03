@@ -100,6 +100,8 @@ export class EnvironmentVariables {
 	@IsOptional()
 	@IsString()
 	BLOB_READ_WRITE_TOKEN?: string;
+
+	API_HOST = "0.0.0.0";
 }
 
 export function validateEnv(
@@ -122,6 +124,11 @@ export function validateEnv(
 
 		throw new Error(
 			`Invalid environment configuration:\n  - ${details}\n\nSee .env.example at the root of the repo.`,
+		);
+	}
+	if (typeof validated.API_HOST !== "string" || !validated.API_HOST.trim()) {
+		throw new Error(
+			"Invalid environment configuration:\n  - API_HOST must not be empty",
 		);
 	}
 

@@ -18,6 +18,7 @@ describe("OAuth environment validation", () => {
 			SLACK_TEAM_ID: "T123",
 		});
 		expect(env.SLACK_TEAM_ID).toBe("T123");
+		expect(env.API_HOST).toBe("0.0.0.0");
 	});
 
 	test("fails closed when no sign-in provider is configured", () => {
