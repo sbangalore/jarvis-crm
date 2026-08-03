@@ -41,6 +41,19 @@ export type JarvisHouseholdMembership = {
 	timezone: string | null;
 	shared_address_vault_ref: string | null;
 	source_ref_hash: string;
+	preferences: {
+		preference_id: string;
+		key: string;
+		value: string;
+		source_ref_hash: string;
+	}[];
+	important_dates: {
+		important_date_id: string;
+		label: string;
+		date_value: string;
+		recurrence: "once" | "annual";
+		source_ref_hash: string;
+	}[];
 };
 
 export type JarvisOrganizationMembership = {
@@ -49,6 +62,12 @@ export type JarvisOrganizationMembership = {
 	relationship_type: string;
 	role: string;
 	source_ref_hash: string;
+	projects: {
+		organization_project_id: string;
+		project_ref: string;
+		label: string;
+		source_ref_hash: string;
+	}[];
 };
 
 export type JarvisPerson = {
@@ -224,8 +243,24 @@ function parsePerson(value: unknown): JarvisPerson {
 			(membership.timezone !== null && typeof membership.timezone !== "string") ||
 			(membership.shared_address_vault_ref !== null &&
 				typeof membership.shared_address_vault_ref !== "string") ||
-			!/^sha256:[0-9a-f]{64}$/.test(membership.source_ref_hash as string)
+			!/^sha256:[0-9a-f]{64}$/.test(membership.source_ref_hash as string) ||
+			!Array.isArray(membership.preferences) ||
+			!Array.isArray(membership.important_dates)
 		) throw new Error("Invalid Jarvis household membership projection");
+		for (const preference of membership.preferences) {
+			if (!isRecord(preference) || ["preference_id", "key", "value", "source_ref_hash"].some(
+				(key) => typeof preference[key] !== "string",
+			) || !/^sha256:[0-9a-f]{64}$/.test(preference.source_ref_hash as string))
+				throw new Error("Invalid Jarvis household preference projection");
+		}
+		for (const importantDate of membership.important_dates) {
+			if (!isRecord(importantDate) || [
+				"important_date_id", "label", "date_value", "recurrence", "source_ref_hash",
+			].some((key) => typeof importantDate[key] !== "string") ||
+				!new Set(["once", "annual"]).has(importantDate.recurrence as string) ||
+				!/^sha256:[0-9a-f]{64}$/.test(importantDate.source_ref_hash as string))
+				throw new Error("Invalid Jarvis household important date projection");
+		}
 		return membership as JarvisHouseholdMembership;
 	});
 	const organizations = value.organizations.map((membership) => {
@@ -237,8 +272,16 @@ function parsePerson(value: unknown): JarvisPerson {
 			if (typeof membership[key] !== "string")
 				throw new Error("Invalid Jarvis organization membership projection");
 		}
-		if (!/^sha256:[0-9a-f]{64}$/.test(membership.source_ref_hash as string))
+		if (!/^sha256:[0-9a-f]{64}$/.test(membership.source_ref_hash as string) ||
+			!Array.isArray(membership.projects))
 			throw new Error("Invalid Jarvis organization membership projection");
+		for (const project of membership.projects) {
+			if (!isRecord(project) || [
+				"organization_project_id", "project_ref", "label", "source_ref_hash",
+			].some((key) => typeof project[key] !== "string") ||
+				!/^sha256:[0-9a-f]{64}$/.test(project.source_ref_hash as string))
+				throw new Error("Invalid Jarvis organization project projection");
+		}
 		return membership as JarvisOrganizationMembership;
 	});
 	return { ...value, identities, interactions, work, households, organizations } as JarvisPerson;

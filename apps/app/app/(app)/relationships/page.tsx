@@ -112,8 +112,12 @@ export default async function RelationshipsPage() {
 								</TableCell>
 								<TableCell>
 									{[
-										...person.households.map((row) => `${row.label} (${row.role})`),
-										...person.organizations.map((row) => `${row.name} (${row.role})`),
+										...person.households.map((row) =>
+											`${row.label} (${row.role}; ${row.preferences.length} preferences; ${row.important_dates.length} dates)`,
+										),
+										...person.organizations.map((row) =>
+											`${row.name} (${row.role}; ${row.projects.length} projects)`,
+										),
 									].join(", ") || "None"}
 								</TableCell>
 								<TableCell>{person.timezone ?? "Unknown"}</TableCell>
