@@ -67,7 +67,7 @@ If you are about to add a vendor client to `apps/api`, you want
 
 ## There are no organizations
 
-This is an internal tool behind Google sign-in, and it is **single tenant**.
+This is an internal tool behind allow-listed Google or Slack sign-in, and it is **single tenant**.
 There is no `Organization` model, no `x-organization-slug` header, no org
 context interceptor, and no org-scoped cache keys. "Signed in" is the entire
 authorisation model.

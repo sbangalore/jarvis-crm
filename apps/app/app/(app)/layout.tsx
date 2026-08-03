@@ -3,14 +3,14 @@ import { AppIconRail } from "@/components/app-icon-rail";
 import { QuickSwitcher } from "@/components/crm/quick-switcher";
 import { RecordSheetHost } from "@/components/crm/record-sheet/record-sheet-host";
 import { MobileNavProvider } from "@/components/mobile-nav";
-import { requireGoogleAccess } from "@/lib/session";
+import { requireAppAccess } from "@/lib/session";
 
 export default async function AppLayout({
 	children,
 }: Readonly<{
 	children: React.ReactNode;
 }>) {
-	const { user } = await requireGoogleAccess();
+	const { user } = await requireAppAccess();
 
 	return (
 		<MobileNavProvider>

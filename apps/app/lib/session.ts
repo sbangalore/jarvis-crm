@@ -28,6 +28,31 @@ const grantedScope = cache(async (userId: string): Promise<string | null> => {
 	return account?.scope ?? null;
 });
 
+const linkedProviders = cache(async (userId: string): Promise<Set<string>> => {
+	const accounts = await db.account.findMany({
+		where: { userId },
+		select: { providerId: true },
+	});
+	return new Set(accounts.map((account) => account.providerId));
+});
+
+export async function requireAppAccess(): Promise<Session> {
+	const session = await requireSession();
+	const providers = await linkedProviders(session.user.id);
+
+	if (providers.has("slack")) {
+		return session;
+	}
+	if (providers.has("google")) {
+		if (!hasSyncScopes(await grantedScope(session.user.id))) {
+			redirect("/grant-access");
+		}
+		return session;
+	}
+
+	redirect("/sign-in");
+}
+
 export async function requireGoogleAccess(): Promise<Session> {
 	const session = await requireSession();
 
