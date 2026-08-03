@@ -26,6 +26,26 @@ export type JarvisPerson = {
 	profile_revision: string;
 };
 
+export type JarvisProfileChanges = Partial<
+	Pick<
+		JarvisPerson,
+		| "display_name"
+		| "relationship_circle"
+		| "timezone"
+		| "sensitivity"
+		| "personality"
+		| "disclosure_policy"
+		| "channel_policy"
+	>
+>;
+
+export type JarvisChangeProposal = {
+	action_id: string;
+	payload_hash: string;
+	status: string;
+	expires_at: string;
+};
+
 function configuration(): {
 	url: URL;
 	token: string;
@@ -119,4 +139,63 @@ export async function listJarvisPeople(limit = 500): Promise<JarvisPerson[]> {
 		throw new Error("Invalid Jarvis CRM projection response");
 	}
 	return payload.map(parsePerson);
+}
+
+export async function proposeJarvisProfileChange(
+	person: JarvisPerson,
+	changes: JarvisProfileChanges,
+	reason: string,
+): Promise<JarvisChangeProposal> {
+	const config = configuration();
+	if (!config) throw new Error("Jarvis CRM projection is not configured");
+	const normalizedReason = reason.trim();
+	if (!normalizedReason || normalizedReason.length > 500) {
+		throw new Error("A concise change reason is required");
+	}
+	const exactChanges = Object.fromEntries(
+		Object.entries(changes).filter(([, value]) => value !== undefined),
+	);
+	if (Object.keys(exactChanges).length === 0) {
+		throw new Error("At least one relationship profile change is required");
+	}
+	const endpoint = new URL(
+		`/v1/crm/people/${encodeURIComponent(person.person_id)}/change-proposals`,
+		config.url,
+	);
+	const response = await fetch(endpoint, {
+		method: "POST",
+		cache: "no-store",
+		headers: {
+			Authorization: `Bearer ${config.token}`,
+			"Content-Type": "application/json",
+			"X-Jarvis-Principal": config.principal,
+		},
+		body: JSON.stringify({
+			expected_revision: person.profile_revision,
+			expected_policy_ids: person.policy_ids,
+			reason: normalizedReason,
+			source_uri: "jarvis-crm://relationships",
+			...exactChanges,
+		}),
+		signal: AbortSignal.timeout(10_000),
+	});
+	if (!response.ok) {
+		throw new Error(
+			response.status === 409
+				? "Relationship profile changed; reload before proposing an edit"
+				: `Jarvis change proposal failed (${response.status})`,
+		);
+	}
+	const payload: unknown = await response.json();
+	if (
+		!isRecord(payload) ||
+		typeof payload.action_id !== "string" ||
+		typeof payload.payload_hash !== "string" ||
+		!/^sha256:[0-9a-f]{64}$/.test(payload.payload_hash) ||
+		typeof payload.status !== "string" ||
+		typeof payload.expires_at !== "string"
+	) {
+		throw new Error("Invalid Jarvis change proposal response");
+	}
+	return payload as JarvisChangeProposal;
 }
