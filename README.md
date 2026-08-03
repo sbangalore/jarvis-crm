@@ -267,9 +267,9 @@ ALLOWED_SIGN_IN="you@gmail.com"                  # a one-person install
 environment variables always win, so on a hosting platform you configure it there and
 the file is purely a local convenience.
 
-Beyond the four required values, everything is optional and the app runs without any
-of it. [`.env.example`](./.env.example) is the full list with a note on each; the
-short version:
+Beyond the base auth values and one OAuth pair, everything is optional and the app
+runs without it. [`.env.example`](./.env.example) is the full list with a note on
+each; the short version:
 
 | | |
 | --- | --- |

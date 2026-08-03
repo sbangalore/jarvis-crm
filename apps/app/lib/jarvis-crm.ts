@@ -1,0 +1,122 @@
+import "server-only";
+
+export type JarvisIdentity = {
+	identity_id: string;
+	provider: string;
+	account_id: string;
+	address_or_handle: string;
+	verification_status: string;
+	verified_at: string | null;
+};
+
+export type JarvisPerson = {
+	person_id: string;
+	display_name: string;
+	relationship_circle: string;
+	timezone: string | null;
+	sensitivity: string;
+	identities: JarvisIdentity[];
+	interactions: unknown[];
+	work: unknown[];
+	preferences: unknown[];
+	personality: Record<string, unknown>;
+	disclosure_policy: Record<string, unknown>;
+	channel_policy: Record<string, unknown>;
+	policy_ids: string[];
+	profile_revision: string;
+};
+
+function configuration(): {
+	url: URL;
+	token: string;
+	principal: string;
+} | null {
+	const rawUrl = process.env.JARVIS_CRM_API_URL?.trim();
+	const token = process.env.JARVIS_CRM_PROJECTION_TOKEN?.trim();
+	const principal = process.env.JARVIS_CRM_PRINCIPAL_ID?.trim();
+	if (!rawUrl && !token && !principal) return null;
+	if (!rawUrl || !token || !principal) {
+		throw new Error("Jarvis CRM projection configuration is incomplete");
+	}
+	const url = new URL(rawUrl);
+	if (!new Set(["http:", "https:"]).has(url.protocol)) {
+		throw new Error("Jarvis CRM projection URL must use HTTP or HTTPS");
+	}
+	return { url, token, principal };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+function parsePerson(value: unknown): JarvisPerson {
+	if (!isRecord(value)) throw new Error("Invalid Jarvis person projection");
+	const strings = [
+		"person_id",
+		"display_name",
+		"relationship_circle",
+		"sensitivity",
+	];
+	if (strings.some((key) => typeof value[key] !== "string")) {
+		throw new Error("Invalid Jarvis person identity");
+	}
+	if (
+		typeof value.profile_revision !== "string" ||
+		!/^sha256:[0-9a-f]{64}$/.test(value.profile_revision) ||
+		!Array.isArray(value.identities) ||
+		!Array.isArray(value.interactions) ||
+		!Array.isArray(value.work) ||
+		!Array.isArray(value.preferences) ||
+		!Array.isArray(value.policy_ids) ||
+		!isRecord(value.personality) ||
+		!isRecord(value.disclosure_policy) ||
+		!isRecord(value.channel_policy)
+	) {
+		throw new Error("Invalid Jarvis person projection shape");
+	}
+	const identities = value.identities.map((identity) => {
+		if (!isRecord(identity))
+			throw new Error("Invalid Jarvis identity projection");
+		for (const key of [
+			"identity_id",
+			"provider",
+			"account_id",
+			"address_or_handle",
+			"verification_status",
+		]) {
+			if (typeof identity[key] !== "string")
+				throw new Error("Invalid Jarvis identity projection");
+		}
+		return identity as JarvisIdentity;
+	});
+	return { ...value, identities } as JarvisPerson;
+}
+
+export function jarvisCrmConfigured(): boolean {
+	return configuration() !== null;
+}
+
+export async function listJarvisPeople(limit = 500): Promise<JarvisPerson[]> {
+	if (!Number.isInteger(limit) || limit < 1 || limit > 500) {
+		throw new Error("Jarvis CRM projection limit is invalid");
+	}
+	const config = configuration();
+	if (!config) return [];
+	const endpoint = new URL("/v1/crm/people", config.url);
+	endpoint.searchParams.set("limit", String(limit));
+	const response = await fetch(endpoint, {
+		cache: "no-store",
+		headers: {
+			Authorization: `Bearer ${config.token}`,
+			"X-Jarvis-Principal": config.principal,
+		},
+		signal: AbortSignal.timeout(10_000),
+	});
+	if (!response.ok)
+		throw new Error(`Jarvis CRM projection unavailable (${response.status})`);
+	const payload: unknown = await response.json();
+	if (!Array.isArray(payload) || payload.length > limit) {
+		throw new Error("Invalid Jarvis CRM projection response");
+	}
+	return payload.map(parsePerson);
+}

@@ -62,6 +62,14 @@ Everything else has a working localhost default or is genuinely optional. That
 is the difference between a clone that runs and a clone that makes you read a
 table of variables first.
 
+### Jarvis relationship projection
+
+`JARVIS_CRM_API_URL`, `JARVIS_CRM_PROJECTION_TOKEN`, and
+`JARVIS_CRM_PRINCIPAL_ID` enable the read-only Relationships view. Set all three
+or none. The token must be Jarvis's dedicated CRM projection token, never its
+general control-plane token. These values are consumed only by the Next.js
+server; they are not exposed as `NEXT_PUBLIC_*` browser configuration.
+
 ### `ALLOWED_SIGN_IN`
 
 Who may sign in, comma-separated, each entry either a whole email domain or a
