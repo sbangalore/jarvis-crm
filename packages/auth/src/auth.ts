@@ -25,6 +25,18 @@ if (env.google) {
 	};
 }
 
+if (env.slack) {
+	socialProviders.slack = {
+		...env.slack,
+		...(env.slackTeam ? { team: env.slackTeam } : {}),
+	};
+}
+
+export const configuredSignInProviders = Object.freeze({
+	google: Boolean(env.google),
+	slack: Boolean(env.slack),
+});
+
 export const auth = betterAuth({
 	appName: "CRM",
 
@@ -41,7 +53,7 @@ export const auth = betterAuth({
 	account: {
 		accountLinking: {
 			enabled: true,
-			trustedProviders: ["google"],
+			trustedProviders: ["google", "slack"],
 		},
 	},
 

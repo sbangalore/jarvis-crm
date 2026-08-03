@@ -46,15 +46,17 @@ frames away as a missing variable. `packages/env/test/root.spec.ts` pins this.
 
 ## What is required
 
-Five values, and the API refuses to start without them.
+Three base values plus one complete OAuth credential pair are required. The API
+refuses to start without them.
 
 | Variable | Why it has no default |
 | --- | --- |
 | `DATABASE_URL` | `docker compose up -d` starts a Postgres that matches `.env.example` exactly |
 | `BETTER_AUTH_SECRET` | Signs session cookies. `openssl rand -base64 32` |
 | `ALLOWED_SIGN_IN` | The entire authorisation model — see below |
-| `GOOGLE_CLIENT_ID` | Google is the only sign-in method |
-| `GOOGLE_CLIENT_SECRET` | |
+| `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` | Optional Google sign-in pair |
+| `SLACK_CLIENT_ID` + `SLACK_CLIENT_SECRET` | Optional Slack sign-in pair; one provider pair is required |
+| `SLACK_TEAM_ID` | Optional but recommended restriction to one Slack workspace |
 
 Everything else has a working localhost default or is genuinely optional. That
 is the difference between a clone that runs and a clone that makes you read a
@@ -214,7 +216,8 @@ works without any app running.
 - **Redis** — optional. Without `REDIS_URL` the cache falls back to a
   per-instance in-memory store, which is fine for local work and wrong for any
   multi-instance deploy (see `docs/api.md`).
-- **Sign-in method** — Google-only, in code, not configurable.
+- **Email/password sign-in** — disabled in code. Google and Slack OAuth are the
+  supported private sign-in methods; at least one complete pair is required.
 
 ## `vercel env pull` writes to `.env.local`, which wins
 

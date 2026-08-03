@@ -48,16 +48,25 @@ export class EnvironmentVariables {
 	})
 	ALLOWED_SIGN_IN!: string;
 
+	@IsOptional()
 	@IsString()
-	@MinLength(1, {
-		message:
-			"GOOGLE_CLIENT_ID is required — Google is the only sign-in method. Create an OAuth client ID (web) in the Google Cloud console.",
-	})
-	GOOGLE_CLIENT_ID!: string;
+	GOOGLE_CLIENT_ID?: string;
 
+	@IsOptional()
 	@IsString()
-	@MinLength(1, { message: "GOOGLE_CLIENT_SECRET is required." })
-	GOOGLE_CLIENT_SECRET!: string;
+	GOOGLE_CLIENT_SECRET?: string;
+
+	@IsOptional()
+	@IsString()
+	SLACK_CLIENT_ID?: string;
+
+	@IsOptional()
+	@IsString()
+	SLACK_CLIENT_SECRET?: string;
+
+	@IsOptional()
+	@IsString()
+	SLACK_TEAM_ID?: string;
 
 	@IsOptional()
 	@IsUrl({ require_tld: false })
@@ -113,6 +122,23 @@ export function validateEnv(
 
 		throw new Error(
 			`Invalid environment configuration:\n  - ${details}\n\nSee .env.example at the root of the repo.`,
+		);
+	}
+
+	const googlePair =
+		Boolean(validated.GOOGLE_CLIENT_ID) ===
+		Boolean(validated.GOOGLE_CLIENT_SECRET);
+	const slackPair =
+		Boolean(validated.SLACK_CLIENT_ID) ===
+		Boolean(validated.SLACK_CLIENT_SECRET);
+	if (!googlePair || !slackPair) {
+		throw new Error(
+			"Invalid environment configuration: OAuth client ID and secret must be set together.",
+		);
+	}
+	if (!validated.GOOGLE_CLIENT_ID && !validated.SLACK_CLIENT_ID) {
+		throw new Error(
+			"Invalid environment configuration: configure at least one Google or Slack OAuth provider.",
 		);
 	}
 

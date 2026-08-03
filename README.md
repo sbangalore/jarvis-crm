@@ -56,7 +56,7 @@ evidence. Strong evidence writes to the record. Weak evidence becomes a suggesti
 human settles. A confidently wrong fact about a customer is worse than a blank field,
 because nobody can tell it is wrong.
 
-It is single-tenant and internal by design. Sign-in is Google, the allow-list is one
+It is single-tenant and internal by design. Sign-in is Google or Slack, the allow-list is one
 environment variable, and everyone who gets in can see everything. That is the whole
 authorisation model — see [SECURITY.md](./SECURITY.md) before you point it at real
 customer data.
@@ -168,7 +168,7 @@ A [Turborepo](https://turborepo.dev) monorepo on [Bun](https://bun.com), deploye
 | **Front end** | [Next.js](https://nextjs.org) App Router · [shadcn/ui](https://ui.shadcn.com) · [nuqs](https://nuqs.dev) for URL state |
 | **API** | [NestJS](https://nestjs.com) with [nestjs-trpc](https://nestjs-trpc.io) — HTTP, auth, tRPC, Google sync |
 | **Data** | [Prisma](https://prisma.io) · Postgres ([Neon](https://neon.tech)) · optional Redis ([Upstash](https://upstash.com)) |
-| **Auth** | [Better Auth](https://better-auth.com), Google-only, one allow-list |
+| **Auth** | [Better Auth](https://better-auth.com), Google or Slack, one allow-list |
 | **Files** | [Vercel Blob](https://vercel.com/docs/vercel-blob) — mirrors profile pictures so they survive the source going away |
 | **Tooling** | [Biome](https://biomejs.dev) · TypeScript everywhere |
 
@@ -221,15 +221,17 @@ bun run dev
 The app is on [localhost:3000](http://localhost:3000), the API on
 [localhost:3001](http://localhost:3001).
 
-### The four values
+### Required values
 
-Open `.env` and set these. Everything else in the file is optional and commented out.
+Open `.env` and set the three base values plus one OAuth provider pair.
 
 | Variable                                   | What to put in it                                                    |
 | ------------------------------------------ | -------------------------------------------------------------------- |
 | `BETTER_AUTH_SECRET`                       | `openssl rand -base64 32`                                             |
 | `ALLOWED_SIGN_IN`                          | Your email domain, e.g. `acme.com`. Or one address, e.g. `you@gmail.com`. |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`| A Google OAuth client — 2 minutes, below.                             |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`| An optional Google OAuth client.                                      |
+| `SLACK_CLIENT_ID` / `SLACK_CLIENT_SECRET`  | An optional Slack OAuth client; configure Google or Slack.             |
+| `SLACK_TEAM_ID`                            | Recommended restriction to your one Slack workspace.                  |
 
 `DATABASE_URL` already matches the `docker compose` Postgres, so leave it alone unless
 you brought your own.
@@ -242,9 +244,10 @@ you brought your own.
 3. Enable the [Gmail API](https://console.cloud.google.com/apis/library/gmail.googleapis.com) and the [Calendar API](https://console.cloud.google.com/apis/library/calendar-json.googleapis.com) for the project.
 4. Copy the client ID and secret into `.env`.
 
-Google sign-in is the only way in, so the API will not start without these. If your
-account is on a Google Workspace domain, set the consent screen to **Internal** and
-nobody outside your org can even reach the prompt.
+If Google is configured and your account is on a Google Workspace domain, set the
+consent screen to **Internal**. For Slack, register
+`http://localhost:3001/api/auth/callback/slack`; the production callback must use
+HTTPS. In either case, `ALLOWED_SIGN_IN` remains the final fail-closed gate.
 
 </details>
 

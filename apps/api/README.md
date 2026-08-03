@@ -13,11 +13,10 @@ bun run test
 bun run build && bun run start:prod
 ```
 
-Five values are required and the process refuses to boot without them, naming
-the one it is missing: `DATABASE_URL`, `BETTER_AUTH_SECRET`, `ALLOWED_SIGN_IN`,
-`GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Sign-in is Google-only, so
-register `http://localhost:3001/api/auth/callback/google` as an authorised
-redirect URI. `src/config/env.validation.ts` is the full list of what this
+`DATABASE_URL`, `BETTER_AUTH_SECRET`, and `ALLOWED_SIGN_IN` are required, plus
+one complete Google or Slack OAuth credential pair. Register
+`http://localhost:3001/api/auth/callback/slack` for Slack or the corresponding
+`/google` callback. `src/config/env.validation.ts` is the full list of what this
 process reads; [`docs/environment.md`](../../docs/environment.md) explains where
 the file is found.
 
