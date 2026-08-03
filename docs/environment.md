@@ -107,6 +107,10 @@ Live in `packages/auth/src/workspace.ts`.
   is what the browser's auth client and tRPC proxy use — so one variable
   configures both sides. `BETTER_AUTH_URL` is still read as a fallback because
   Better Auth's own tooling looks for it, but `API_URL` is the name to use.
+- **`INTERNAL_API_URL`** is an optional server-only override for the Next.js
+  `/api` proxy. Use it for a single-host deployment where public `API_URL`
+  resolves to the web app; point it at the loopback API listener to avoid a
+  proxy loop. It is never published to the browser.
 - **`APP_URL`** is where the browser is, and it is also the trusted-origin
   allow-list: the set of origins allowed to call the API with credentials, and
   the list Better Auth validates post-sign-in `callbackURL`s against.
