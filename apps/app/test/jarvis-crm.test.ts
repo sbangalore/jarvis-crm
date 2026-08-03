@@ -1,8 +1,12 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
 
 mock.module("server-only", () => ({}));
-const { listJarvisCrmActions, listJarvisPeople, proposeJarvisProfileChange } =
-	await import("../lib/jarvis-crm");
+const {
+	listJarvisCrmActions,
+	listJarvisPeople,
+	proposeJarvisProfileChange,
+	proposeJarvisProfileRollback,
+} = await import("../lib/jarvis-crm");
 
 const originalFetch = globalThis.fetch;
 
@@ -132,11 +136,42 @@ describe("Jarvis CRM projection client", () => {
 					created_at: "2026-08-03T12:00:00Z",
 					expires_at: "2026-08-03T12:15:00Z",
 					operation_id: null,
+					person_id: null,
 					operation_status: null,
 					receipt_id: null,
 					error_code: null,
 				},
 			])) as unknown as typeof fetch;
 		expect((await listJarvisCrmActions())[0]?.status).toBe("proposed");
+	});
+
+	test("creates a current revision-bound rollback proposal", async () => {
+		configure();
+		let request: Request | undefined;
+		globalThis.fetch = (async (
+			input: RequestInfo | URL,
+			init?: RequestInit,
+		) => {
+			request = new Request(input, init);
+			return Response.json({
+				action_id: "cccccccc-cccc-cccc-cccc-cccccccccccc",
+				payload_hash: `sha256:${"c".repeat(64)}`,
+				status: "proposed",
+				expires_at: "2026-08-03T12:15:00Z",
+			});
+		}) as unknown as typeof fetch;
+		await proposeJarvisProfileRollback(
+			person,
+			"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+			"Restore the confirmed prior profile",
+		);
+		expect(String(request?.url)).toContain(
+			"/v1/crm/profile-operations/bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb/rollback-proposals",
+		);
+		expect(await request?.json()).toEqual({
+			expected_revision: person.profile_revision,
+			expected_policy_ids: person.policy_ids,
+			reason: "Restore the confirmed prior profile",
+		});
 	});
 });

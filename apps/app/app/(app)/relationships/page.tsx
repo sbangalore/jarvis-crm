@@ -20,6 +20,7 @@ import {
 } from "@/lib/jarvis-crm";
 import { requireSession } from "@/lib/session";
 import { ProfileEditor } from "./profile-editor";
+import { RollbackControl } from "./rollback-control";
 
 export const metadata: Metadata = { title: "Relationships" };
 
@@ -45,6 +46,9 @@ export default async function RelationshipsPage() {
 				listJarvisCrmActions().catch(() => []),
 			])
 		: [[], []];
+	const peopleById = new Map(
+		people.map((person) => [person.person_id, person]),
+	);
 
 	return (
 		<PageShell>
@@ -124,6 +128,21 @@ export default async function RelationshipsPage() {
 									</span>{" "}
 									— {action.operation_status ?? action.status}
 									{action.error_code ? ` (${action.error_code})` : ""}
+									{action.operation_status === "succeeded" &&
+									action.operation_id &&
+									action.person_id &&
+									peopleById.has(action.person_id) ? (
+										<span className="ml-3 inline-block">
+											<RollbackControl
+												operationId={action.operation_id}
+												personId={action.person_id}
+												expectedRevision={
+													peopleById.get(action.person_id)?.profile_revision ??
+													""
+												}
+											/>
+										</span>
+									) : null}
 								</li>
 							))}
 						</ul>

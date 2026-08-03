@@ -53,6 +53,7 @@ export type JarvisCrmActionStatus = {
 	created_at: string;
 	expires_at: string;
 	operation_id: string | null;
+	person_id: string | null;
 	operation_status: string | null;
 	receipt_id: string | null;
 	error_code: string | null;
@@ -216,6 +217,7 @@ export async function listJarvisCrmActions(
 		}
 		for (const key of [
 			"operation_id",
+			"person_id",
 			"operation_status",
 			"receipt_id",
 			"error_code",
@@ -283,6 +285,60 @@ export async function proposeJarvisProfileChange(
 		typeof payload.expires_at !== "string"
 	) {
 		throw new Error("Invalid Jarvis change proposal response");
+	}
+	return payload as JarvisChangeProposal;
+}
+
+export async function proposeJarvisProfileRollback(
+	person: JarvisPerson,
+	operationId: string,
+	reason: string,
+): Promise<JarvisChangeProposal> {
+	const config = configuration();
+	if (!config) throw new Error("Jarvis CRM projection is not configured");
+	if (!/^[0-9a-f-]{36}$/i.test(operationId)) {
+		throw new Error("Invalid Jarvis CRM operation ID");
+	}
+	const normalizedReason = reason.trim();
+	if (!normalizedReason || normalizedReason.length > 500) {
+		throw new Error("A concise rollback reason is required");
+	}
+	const endpoint = new URL(
+		`/v1/crm/profile-operations/${encodeURIComponent(operationId)}/rollback-proposals`,
+		config.url,
+	);
+	const response = await fetch(endpoint, {
+		method: "POST",
+		cache: "no-store",
+		headers: {
+			Authorization: `Bearer ${config.token}`,
+			"Content-Type": "application/json",
+			"X-Jarvis-Principal": config.principal,
+		},
+		body: JSON.stringify({
+			expected_revision: person.profile_revision,
+			expected_policy_ids: person.policy_ids,
+			reason: normalizedReason,
+		}),
+		signal: AbortSignal.timeout(10_000),
+	});
+	if (!response.ok) {
+		throw new Error(
+			response.status === 409
+				? "Relationship profile changed; reload before proposing rollback"
+				: `Jarvis rollback proposal failed (${response.status})`,
+		);
+	}
+	const payload: unknown = await response.json();
+	if (
+		!isRecord(payload) ||
+		typeof payload.action_id !== "string" ||
+		typeof payload.payload_hash !== "string" ||
+		!/^sha256:[0-9a-f]{64}$/.test(payload.payload_hash) ||
+		typeof payload.status !== "string" ||
+		typeof payload.expires_at !== "string"
+	) {
+		throw new Error("Invalid Jarvis rollback proposal response");
 	}
 	return payload as JarvisChangeProposal;
 }
