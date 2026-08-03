@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
 
 mock.module("server-only", () => ({}));
-const { listJarvisPeople } = await import("../lib/jarvis-crm");
+const { listJarvisPeople, proposeJarvisProfileChange } = await import(
+	"../lib/jarvis-crm"
+);
 
 const originalFetch = globalThis.fetch;
 
@@ -60,7 +62,57 @@ describe("Jarvis CRM projection client", () => {
 	test("rejects an unversioned projection instead of guessing", async () => {
 		configure();
 		globalThis.fetch = (async () =>
-			Response.json([{ ...person, profile_revision: "" }])) as unknown as typeof fetch;
+			Response.json([
+				{ ...person, profile_revision: "" },
+			])) as unknown as typeof fetch;
 		await expect(listJarvisPeople()).rejects.toThrow("projection shape");
+	});
+
+	test("creates an exact revision-bound profile proposal", async () => {
+		configure();
+		let request: Request | undefined;
+		globalThis.fetch = (async (input, init) => {
+			request = new Request(input, init);
+			return Response.json({
+				action_id: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+				payload_hash: `sha256:${"b".repeat(64)}`,
+				status: "proposed",
+				expires_at: "2026-08-03T12:00:00Z",
+			});
+		}) as typeof fetch;
+
+		await proposeJarvisProfileChange(
+			person,
+			{ personality: { warmth: "high", brevity: "brief" } },
+			"Use the confirmed conversational style",
+		);
+
+		expect(request?.method).toBe("POST");
+		expect(request?.headers.get("Authorization")).toBe(
+			"Bearer projection-only-token",
+		);
+		expect(await request?.json()).toEqual({
+			expected_revision: person.profile_revision,
+			expected_policy_ids: person.policy_ids,
+			reason: "Use the confirmed conversational style",
+			source_uri: "jarvis-crm://relationships",
+			personality: { warmth: "high", brevity: "brief" },
+		});
+	});
+
+	test("does not send empty or stale profile proposals", async () => {
+		configure();
+		let calls = 0;
+		globalThis.fetch = (async () => {
+			calls += 1;
+			return new Response(null, { status: 409 });
+		}) as typeof fetch;
+		await expect(
+			proposeJarvisProfileChange(person, {}, "reason"),
+		).rejects.toThrow("At least one");
+		await expect(
+			proposeJarvisProfileChange(person, { sensitivity: "private" }, "reason"),
+		).rejects.toThrow("reload");
+		expect(calls).toBe(1);
 	});
 });
