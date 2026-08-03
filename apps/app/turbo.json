@@ -6,7 +6,11 @@
 			"dependsOn": ["^build"],
 			"inputs": ["$TURBO_DEFAULT$", ".env*"],
 			"outputs": [".next/**", "!.next/cache/**", "!.next/dev/**"],
-			"env": ["NEXT_PUBLIC_API_URL", "NEXT_PUBLIC_AUTH_URL"],
+			"env": [
+				"INTERNAL_API_URL",
+				"NEXT_PUBLIC_API_URL",
+				"NEXT_PUBLIC_AUTH_URL"
+			],
 			"passThroughEnv": [
 				"AGENT_BRIDGE_SECRET",
 				"AGENT_URL",
@@ -34,6 +38,7 @@
 				"JARVIS_CRM_API_URL",
 				"JARVIS_CRM_PROJECTION_TOKEN",
 				"JARVIS_CRM_PRINCIPAL_ID",
+				"INTERNAL_API_URL",
 				"NEXT_PUBLIC_API_URL",
 				"NEXT_PUBLIC_AUTH_URL"
 			]
