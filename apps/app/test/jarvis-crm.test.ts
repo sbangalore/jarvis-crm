@@ -58,6 +58,25 @@ const person = {
 		},
 	],
 	preferences: [],
+	households: [
+		{
+			household_id: "33333333-3333-3333-3333-333333333333",
+			label: "Home Household",
+			role: "parent",
+			timezone: "America/New_York",
+			shared_address_vault_ref: "vault://identity/shared-home",
+			source_ref_hash: `sha256:${"b".repeat(64)}`,
+		},
+	],
+	organizations: [
+		{
+			organization_id: "44444444-4444-4444-4444-444444444444",
+			name: "Example Foundation",
+			relationship_type: "community",
+			role: "chair",
+			source_ref_hash: `sha256:${"c".repeat(64)}`,
+		},
+	],
 	personality: {},
 	disclosure_policy: {},
 	channel_policy: {},
@@ -88,6 +107,10 @@ describe("Jarvis CRM projection client", () => {
 			return Response.json([person]);
 		}) as unknown as typeof fetch;
 		expect((await listJarvisPeople())[0]?.display_name).toBe("Alex Example");
+		expect((await listJarvisPeople())[0]?.households[0]?.role).toBe("parent");
+		expect((await listJarvisPeople())[0]?.organizations[0]?.name).toBe(
+			"Example Foundation",
+		);
 	});
 
 	test("rejects an unversioned projection instead of guessing", async () => {
