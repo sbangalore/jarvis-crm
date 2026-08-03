@@ -13,7 +13,11 @@ import {
 	PageShellHeading,
 	PageShellTitle,
 } from "@/components/page-shell";
-import { jarvisCrmConfigured, listJarvisPeople } from "@/lib/jarvis-crm";
+import {
+	jarvisCrmConfigured,
+	listJarvisCrmActions,
+	listJarvisPeople,
+} from "@/lib/jarvis-crm";
 import { requireSession } from "@/lib/session";
 import { ProfileEditor } from "./profile-editor";
 
@@ -32,12 +36,15 @@ export default async function RelationshipsPage() {
 	await requireSession();
 	const configured = jarvisCrmConfigured();
 	let unavailable = false;
-	const people = configured
-		? await listJarvisPeople().catch(() => {
-				unavailable = true;
-				return [];
-			})
-		: [];
+	const [people, actions] = configured
+		? await Promise.all([
+				listJarvisPeople().catch(() => {
+					unavailable = true;
+					return [];
+				}),
+				listJarvisCrmActions().catch(() => []),
+			])
+		: [[], []];
 
 	return (
 		<PageShell>
@@ -99,6 +106,29 @@ export default async function RelationshipsPage() {
 						))}
 					</SimpleTable>
 				)}
+				{actions.length > 0 ? (
+					<section className="mt-8">
+						<h2 className="mb-3 text-lg font-medium">
+							Recent profile proposals
+						</h2>
+						<ul className="space-y-2">
+							{actions.map((action) => (
+								<li
+									key={action.action_id}
+									className="rounded-md border p-3 text-sm"
+								>
+									<span className="font-medium">
+										{action.operation === "rollback_relationship_profile"
+											? "Rollback"
+											: "Profile change"}
+									</span>{" "}
+									— {action.operation_status ?? action.status}
+									{action.error_code ? ` (${action.error_code})` : ""}
+								</li>
+							))}
+						</ul>
+					</section>
+				) : null}
 			</PageShellContent>
 		</PageShell>
 	);

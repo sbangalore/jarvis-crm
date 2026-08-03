@@ -1,9 +1,8 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
 
 mock.module("server-only", () => ({}));
-const { listJarvisPeople, proposeJarvisProfileChange } = await import(
-	"../lib/jarvis-crm"
-);
+const { listJarvisCrmActions, listJarvisPeople, proposeJarvisProfileChange } =
+	await import("../lib/jarvis-crm");
 
 const originalFetch = globalThis.fetch;
 
@@ -120,5 +119,24 @@ describe("Jarvis CRM projection client", () => {
 			proposeJarvisProfileChange(person, { sensitivity: "private" }, "reason"),
 		).rejects.toThrow("reload");
 		expect(calls).toBe(1);
+	});
+
+	test("reads only the purpose-limited CRM action status projection", async () => {
+		configure();
+		globalThis.fetch = (async () =>
+			Response.json([
+				{
+					action_id: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+					operation: "update_relationship_profile",
+					status: "proposed",
+					created_at: "2026-08-03T12:00:00Z",
+					expires_at: "2026-08-03T12:15:00Z",
+					operation_id: null,
+					operation_status: null,
+					receipt_id: null,
+					error_code: null,
+				},
+			])) as unknown as typeof fetch;
+		expect((await listJarvisCrmActions())[0]?.status).toBe("proposed");
 	});
 });
