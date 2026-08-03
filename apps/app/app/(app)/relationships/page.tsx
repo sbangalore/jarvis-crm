@@ -28,6 +28,7 @@ const columns: SimpleTableColumn[] = [
 	{ header: "Person" },
 	{ header: "Circle" },
 	{ header: "Channels" },
+	{ header: "Households / organizations" },
 	{ header: "Timezone" },
 	{ header: "Open work", align: "right" },
 	{ header: "" },
@@ -107,6 +108,12 @@ export default async function RelationshipsPage() {
 								<TableCell>
 									{[
 										...new Set(person.identities.map((row) => row.provider)),
+									].join(", ") || "None"}
+								</TableCell>
+								<TableCell>
+									{[
+										...person.households.map((row) => `${row.label} (${row.role})`),
+										...person.organizations.map((row) => `${row.name} (${row.role})`),
 									].join(", ") || "None"}
 								</TableCell>
 								<TableCell>{person.timezone ?? "Unknown"}</TableCell>
